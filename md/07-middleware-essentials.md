@@ -92,9 +92,7 @@ Register the assignment routes
 Start listening on port 3000
 ```
 
-- Keep the working routes and their input checks.
 - We will add a logger before the JSON parser.
-- No additional packages are needed for this lesson.
 
 <!-- end_slide -->
 
@@ -399,14 +397,14 @@ Replace the demo's placeholder comment with this deliberate mistake:
 ```typescript
 app.post("/assignments", (req, res) => {
   console.log("Body in route:", req.body);
-  res.json({ body: req.body ?? null });
+  res.json({ body: req.body ?? "default" });
 });
 
 app.use(express.json());
 ```
 
 - The route responds with the body it can see.
-- `?? null` uses `null` when the value is `undefined` or `null`.
+- `?? "default"` uses `default` when the value is `undefined` or `null`.
 - The parser appears later in the file.
 
 <!-- pause -->
@@ -450,7 +448,7 @@ Body in route: undefined
 The client receives status `200` with:
 
 ```json
-{"body":null}
+{"body":"default"}
 ```
 
 <!-- pause -->
@@ -470,7 +468,7 @@ app.use(express.json());
 
 app.post("/assignments", (req, res) => {
   console.log("Body in route:", req.body);
-  res.json({ body: req.body ?? null });
+  res.json({ body: req.body ?? "default" });
 });
 ```
 
@@ -589,9 +587,9 @@ app.use("/assignments", (req, res, next) => {
 # A Hang and a 404 Are Different
 
 | Situation | Result |
-| :-- | :-- |
+| :-- | :- |
 | Middleware neither responds nor calls `next()` | The request waits |
-| Every matching handler calls `next()`, and none responds | Express eventually sends its default 404 |
+| Handler calls `next()`, and none responds | Express eventually sends its default 404 |
 | A handler sends a response and stops forwarding | The client receives that response |
 
 <!-- pause -->
