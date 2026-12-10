@@ -17,10 +17,11 @@ theme:
 # What Will We Learn?
 
 - Store assignments and submissions in a local SQLite file.
+- Explain what an ORM does and when it helps.
 - Bind values to a prepared SQL statement.
-- Define tables and infer TypeScript types with Drizzle ORM.
+- Define ORM models and infer TypeScript types from them.
 - Query related rows and group writes in a transaction.
-- Generate, inspect, and apply a migration with Drizzle Kit.
+- Generate, inspect, and apply a migration.
 
 <!-- end_slide -->
 
@@ -33,11 +34,71 @@ Start with the Express 5 TypeScript app from the router lesson.
 | Assignment array | The app recreates the seed rows. |
 | SQLite file | The app can read the rows from its last run. |
 
-SQLite stores tables in `assignments.db`. `better-sqlite3` opens the file and executes SQL. Drizzle ORM builds queries from TypeScript table definitions and infers their result types.
+SQLite stores the app's tables in `assignments.db`.
+
+<!-- end_slide -->
+
+# What Is an ORM?
+
+ORM stands for **object-relational mapping**. It connects tables and rows in a relational database to objects in application code.
+
+```text
+Express service
+      |
+ORM builds a query from the table definition
+      |
+Database driver sends SQL to SQLite
+```
+
+When SQLite returns rows, the ORM maps their values into objects the service can use.
+
+<!-- end_slide -->
+
+# The Assignment Model
+
+An **ORM model** is a definition in code that describes how an entity maps to a table. The assignment model describes the `assignments` table.
+
+| Field | Rule |
+| :-- | :-- |
+| `id` | Primary key that identifies each assignment |
+| `title` | Required text |
+| `completed` | Boolean in the app, stored as `0` or `1` |
+
+The model describes every assignment row. A query uses that model to return individual assignment objects.
+
+<!-- end_slide -->
+
+# Mapping a Row to an Object
+
+Suppose SQLite returns this row from `assignments`.
+
+| `id` | `title` | `completed` |
+| :-- | :-- | :-- |
+| `7` | `Practice SQL` | `0` |
+
+If the schema maps `completed` to a boolean, the ORM can return this JavaScript object.
+
+```typescript
+const assignment = {
+  id: 7, title: "Practice SQL", completed: false,
+};
+```
+
+<!-- end_slide -->
+
+# Benefits of an ORM
+
+- **Less repetitive code.** Reuse table definitions for reads and writes and let the ORM map returned rows.
+- **Earlier feedback.** A typed ORM can catch a numeric `title` during a TypeScript check.
+- **Reviewable schema changes.** Migration tools can turn a changed table definition into SQL you can inspect before applying it.
+
+SQLite still enforces constraints such as foreign keys. The controller still validates incoming HTTP data.
 
 <!-- end_slide -->
 
 # SQLite and Drizzle Packages
+
+We’ll use `better-sqlite3` to open the database file, Drizzle ORM to build typed queries, and Drizzle Kit to manage migrations.
 
 Run these commands in the assignment app's project folder.
 
@@ -52,7 +113,7 @@ Keep the NodeNext configuration from the earlier lessons. Add `"skipLibCheck": t
 
 # The Assignment Table
 
-Create `src/db/schema.ts`.
+Define the assignment model with `sqliteTable` in `src/db/schema.ts`.
 
 ```typescript
 import {
@@ -109,6 +170,29 @@ export type NewSubmission = typeof submissions.$inferInsert;
 
 <!-- end_slide -->
 
+# Database Migrations
+
+A **migration** is a saved change to the database schema. The first migration can create tables. A later one can add a column to a table that already contains rows.
+
+- The schema in code describes the database structure the app expects.
+- Migration files record the steps that bring a database to that structure.
+- Each database tracks the migrations it has applied. The migration tool uses that history to apply pending changes in order.
+
+<!-- end_slide -->
+
+# A Migration on an Existing Table
+
+Suppose the app later needs a `points` column on `assignments`. After adding the field to the model, a migration could run this SQL.
+
+```sql
+ALTER TABLE assignments
+ADD COLUMN points INTEGER NOT NULL DEFAULT 0;
+```
+
+Existing rows keep their IDs and titles and read back with `points = 0`. New inserts that omit `points` also use `0`.
+
+<!-- end_slide -->
+
 # The Drizzle Kit Configuration
 
 Create `drizzle.config.ts` in the assignment app's project root.
@@ -142,7 +226,7 @@ Open the generated SQL under `drizzle/` before applying it. Find both `CREATE TA
 npx drizzle-kit migrate
 ```
 
-`generate` writes SQL files from schema changes. `migrate` applies pending SQL files and records them in the database.
+`generate` writes SQL files from schema changes. `migrate` runs pending SQL files and records which ones it applied.
 
 <!-- end_slide -->
 
